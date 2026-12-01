@@ -10,13 +10,18 @@ Nada sai da máquina: não há chamada de API de voz, só o download único do m
   importam, a recomendação e a decisão pendente, em português simples. O tamanho é proporcional à resposta
   (uma ou duas frases nas simples; de 60 a 110 palavras nas análises). O texto longo fica só na tela.
 - O hook `Stop` (`hooks/falar.sh`) lê tudo **do último marcador 🔊 até o fim da resposta**, limpa markdown,
-  listas e URLs, corta no fim de uma frase se passar de `VOZ_MAX_CHARS` (padrão 950, cerca de 48 s) e fala.
-  Sem seção 🔊, fica em silêncio.
-- O hook `UserPromptSubmit` (`hooks/prompt.sh`) corta a fala quando você envia um novo prompt e,
+  listas e URLs, corta no fim de uma frase se passar de `VOZ_MAX_CHARS` (padrão 950, cerca de 48 s) e entrega
+  a fala a um processo separado (`lib/falar-texto.sh`), então o hook volta na hora e a fala longa não sofre o
+  timeout do hook. Sem seção 🔊, fica em silêncio.
+- O hook `UserPromptSubmit` (`hooks/prompt.sh`) **descarta** a fala em andamento quando você envia um novo prompt e,
   **só com a voz ligada**, injeta a instrução da seção 🔊 (`instrucao.txt`). Desligada, não gasta token.
-- **Corte ao falar:** enquanto a voz fala, o `falar.sh` observa o PipeWire (`pactl`). Se algum programa abrir o
-  microfone (por exemplo o push-to-talk do `/voice`), a fala é cortada na hora. Gravações que já estavam abertas
-  quando a fala começou são ignoradas. Desative com `CORTAR_AO_GRAVAR=0` no `config.sh`.
+- **Pausa ao falar:** enquanto a voz fala, um guardião observa o PipeWire (`pactl`). Se algum programa abrir o
+  microfone (por exemplo o push-to-talk do `/voice`), a fala é **pausada** e retoma quando o microfone fecha.
+  Gravações que já estavam abertas quando a fala começou são ignoradas. Comportamento em `AO_GRAVAR` no
+  `config.sh`: `pausar` (padrão), `cortar` ou `nada`.
+- **Ler a resposta inteira:** o hook guarda a última resposta numa pasta temporária privada, e `voice ler` a lê
+  em voz alta, em trechos (o próximo é sintetizado enquanto o atual toca). Código vira "trecho de código
+  omitido" e tabelas viram "tabela omitida".
 - A chave liga/desliga é um arquivo-flag em `~/.local/state/claude-voice/ativo`. Vale para todas as sessões abertas.
 
 ## Instalação
@@ -44,6 +49,7 @@ Dentro do Claude Code, use o prefixo `!` (roda no shell, sem gastar turno do mod
 ```
 ! voice on       liga
 ! voice off      desliga e corta a fala
+! voice ler       lê em voz alta a última resposta inteira
 ! voice status
 ```
 
@@ -57,13 +63,16 @@ Tudo em `config.sh`: voz, velocidade (`PIPER_VELOCIDADE`), entonação, pausa, v
 
 ## Privacidade
 
-O texto falado é processado localmente. O hook lê apenas a linha 🔊 da resposta.
+O texto falado é processado localmente. Com a voz ligada, a **última resposta inteira** fica guardada só na
+pasta temporária do seu usuário (`$XDG_RUNTIME_DIR/claude-voice-<uid>`, permissão `700`, arquivos `600`,
+em memória e apagada ao encerrar a sessão do usuário); `voice off` apaga esses arquivos na hora.
 `VOZ_DEBUG=1` grava a última entrada do hook em `~/.local/state/claude-voice/ultimo-stop.json`
 (contém a resposta inteira; use só para depurar).
 
 ## Limitações conhecidas
 
 - A voz do Piper é neural, mas ainda soa sintética, e siglas/anglicismos saem com fonética de português.
-- O corte ao falar depende de o `/voice` aparecer como gravação ativa no PipeWire e precisa do `pactl`.
+- A pausa ao falar depende de o `/voice` aparecer como gravação ativa no PipeWire e precisa do `pactl`.
   Para conferir enquanto segura o push-to-talk: `watch -n0.2 'LC_ALL=C pactl list short source-outputs'`.
-- Sem fone de ouvido, o microfone pode captar a própria fala nos instantes antes do corte.
+- Sem fone de ouvido, o microfone pode captar a própria fala nos instantes antes da pausa.
+- Com `MOTOR=rhvoice` não há pausa nem leitura em trechos (o speech-dispatcher fala o texto de uma vez).
