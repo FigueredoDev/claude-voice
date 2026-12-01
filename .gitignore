@@ -1,0 +1,4 @@
+piper-venv/
+piper-models/
+settings.teste.json
+*.wav
