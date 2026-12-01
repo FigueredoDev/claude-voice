@@ -3,6 +3,7 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/claude-voice"
 FLAG="$ESTADO/ativo"          # existe = voz ligada (padrão: desligada)
 PIDF="$ESTADO/falando.pid"    # pid do leitor em andamento (líder do seu grupo de processos)
+PAUSA="$ESTADO/pausado"       # existe = pausa manual (voice pause); o guardião mantém o player parado
 # Arquivos temporários (última resposta, trechos de áudio): pasta privada (700) e volátil.
 TEMPO="${CLAUDE_VOICE_TEMPO:-${XDG_RUNTIME_DIR:-/tmp}/claude-voice-$(id -u)}"
 
@@ -39,10 +40,16 @@ parar_fala() {
       kill -CONT -- "-$g" 2>/dev/null   # um processo pausado só reage ao TERM depois de retomado
       kill -TERM -- "-$g" 2>/dev/null
     fi
-    rm -f "$PIDF"
+    rm -f "$PIDF" "$PAUSA"
   fi
   [ "$MOTOR" = "rhvoice" ] && spd-say -C 2>/dev/null
   return 0
+}
+
+# Existe um leitor nosso em andamento?
+leitor_ativo() {
+  local g; g=$(cat "$PIDF" 2>/dev/null)
+  [ -n "$g" ] && tr '\0' ' ' < "/proc/$g/cmdline" 2>/dev/null | grep -q 'falar-texto'
 }
 
 # Quantidade de gravações ativas (microfone realmente em uso, não em pausa).

@@ -20,7 +20,7 @@ guardiao_pid=""
 limpar() {
   [ -n "$guardiao_pid" ] && kill "$guardiao_pid" 2>/dev/null
   rm -rf "$d"
-  [ "$(cat "$PIDF" 2>/dev/null)" = "$$" ] && rm -f "$PIDF"
+  [ "$(cat "$PIDF" 2>/dev/null)" = "$$" ] && rm -f "$PIDF" "$PAUSA"
 }
 trap limpar EXIT
 trap 'exit 143' TERM INT
@@ -51,17 +51,23 @@ sintetizar() {  # $1 = texto, $2 = wav de saída
 }
 
 guardiao() {
-  [ "$AO_GRAVAR" = "nada" ] && return 0
-  command -v pactl >/dev/null || return 0
-  local base paused=0 p
-  base=$(gravacoes_abertas)                  # gravações que já existiam não contam
+  # Mantém o player parado enquanto houver pausa manual (voice pause) ou, conforme AO_GRAVAR,
+  # enquanto o microfone estiver em uso. Repetir o STOP é inofensivo: cobre o trecho seguinte também.
+  local base=0 usar_mic=0 mic paused=0 p
+  if [ "$AO_GRAVAR" != "nada" ] && command -v pactl >/dev/null; then
+    usar_mic=1; base=$(gravacoes_abertas)    # gravações que já existiam não contam
+  fi
   while sleep 0.15; do
     p=$(cat "$d/player.pid" 2>/dev/null)
-    if [ "$(gravacoes_abertas)" -gt "$base" ]; then
+    mic=0
+    if [ "$usar_mic" = 1 ] && [ "$(gravacoes_abertas)" -gt "$base" ]; then
       if [ "$AO_GRAVAR" = "cortar" ]; then
         kill -CONT -- "-$$" 2>/dev/null; kill -TERM -- "-$$" 2>/dev/null; return 0
       fi
-      [ -n "$p" ] && kill -STOP "$p" 2>/dev/null   # repetir é inofensivo: cobre o trecho seguinte também
+      mic=1
+    fi
+    if [ "$mic" = 1 ] || [ -f "$PAUSA" ]; then
+      [ -n "$p" ] && kill -STOP "$p" 2>/dev/null
       paused=1
     elif [ "$paused" = 1 ]; then
       [ -n "$p" ] && kill -CONT "$p" 2>/dev/null

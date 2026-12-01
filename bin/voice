@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
-# voice on | off | status | ler | test
+# voice on | off | status | ler | pause | resume | toggle | test
 source "$(dirname "$(readlink -f "$0")")/../config.sh"
 case "${1:-status}" in
   on)     mkdir -p "$ESTADO"; touch "$FLAG"; echo "voice: on" ;;
   off)    rm -f "$FLAG"; parar_fala
           rm -f "$TEMPO/ultima.txt" "$TEMPO/ultima.txt.tmp" "$TEMPO/fala.txt" "$TEMPO/ler.txt"   # nada fica guardado
           echo "voice: off" ;;
-  status) if [ -f "$FLAG" ]; then echo "voice: on"; else echo "voice: off"; fi ;;
+  status) if [ -f "$FLAG" ]; then e="on"; else e="off"; fi
+          if leitor_ativo; then if [ -f "$PAUSA" ]; then e="$e (pausado)"; else e="$e (falando)"; fi; fi
+          echo "voice: $e" ;;
+  pause)  if ! leitor_ativo; then echo "voice: nada está tocando" >&2; exit 1; fi
+          mkdir -p "$ESTADO"; touch "$PAUSA"
+          p=$(cat "$TEMPO"/run.*/player.pid 2>/dev/null | tail -1); [ -n "$p" ] && kill -STOP "$p" 2>/dev/null
+          echo "voice: pausado" ;;
+  resume) if ! leitor_ativo; then rm -f "$PAUSA"; echo "voice: nada está tocando" >&2; exit 1; fi
+          rm -f "$PAUSA"          # o guardião retoma o player em até 0,15 s
+          echo "voice: retomando" ;;
+  toggle) if leitor_ativo && [ -f "$PAUSA" ]; then exec "$0" resume; else exec "$0" pause; fi ;;
   ler)    umask 077; preparar_tempo || exit 1
           if [ ! -s "$TEMPO/ultima.txt" ]; then
             echo "voice: nenhuma resposta guardada (a voz precisa estar ligada quando a resposta chega)" >&2; exit 1
@@ -16,5 +26,5 @@ case "${1:-status}" in
           echo "voice: lendo a última resposta ($(wc -w < "$TEMPO/ler.txt") palavras)" ;;
   test)   printf '%s' '{"last_assistant_message":"texto da resposta\n\n🔊 Teste de voz. Se você está ouvindo isto, o motor local está funcionando."}' \
             | VOZ_FORCAR=1 "$RAIZ/hooks/falar.sh" ;;
-  *)      echo "uso: voice on | off | status | ler | test" >&2; exit 1 ;;
+  *)      echo "uso: voice on | off | status | ler | pause | resume | toggle | test" >&2; exit 1 ;;
 esac
