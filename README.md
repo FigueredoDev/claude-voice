@@ -14,6 +14,9 @@ Nada sai da máquina: não há chamada de API de voz, só o download único do m
   Sem seção 🔊, fica em silêncio.
 - O hook `UserPromptSubmit` (`hooks/prompt.sh`) corta a fala quando você envia um novo prompt e,
   **só com a voz ligada**, injeta a instrução da seção 🔊 (`instrucao.txt`). Desligada, não gasta token.
+- **Corte ao falar:** enquanto a voz fala, o `falar.sh` observa o PipeWire (`pactl`). Se algum programa abrir o
+  microfone (por exemplo o push-to-talk do `/voice`), a fala é cortada na hora. Gravações que já estavam abertas
+  quando a fala começou são ignoradas. Desative com `CORTAR_AO_GRAVAR=0` no `config.sh`.
 - A chave liga/desliga é um arquivo-flag em `~/.local/state/claude-voice/ativo`. Vale para todas as sessões abertas.
 
 ## Instalação
@@ -61,4 +64,6 @@ O texto falado é processado localmente. O hook lê apenas a linha 🔊 da respo
 ## Limitações conhecidas
 
 - A voz do Piper é neural, mas ainda soa sintética, e siglas/anglicismos saem com fonética de português.
-- Se o microfone do `/voice` estiver aberto enquanto a voz fala, ele pode captar a própria fala. Fone de ouvido resolve.
+- O corte ao falar depende de o `/voice` aparecer como gravação ativa no PipeWire e precisa do `pactl`.
+  Para conferir enquanto segura o push-to-talk: `watch -n0.2 'LC_ALL=C pactl list short source-outputs'`.
+- Sem fone de ouvido, o microfone pode captar a própria fala nos instantes antes do corte.
