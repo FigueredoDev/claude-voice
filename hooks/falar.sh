@@ -41,7 +41,9 @@ if [ "$MOTOR" = "piper" ]; then
       --noise-scale "$PIPER_ENTONACAO" --noise-w-scale "$PIPER_VARIACAO" \
       --sentence-silence "$PIPER_PAUSA" -f "$out" >/dev/null 2>&1
   pw-play --volume "$PIPER_VOLUME" "$out" &
-  echo $! > "$PIDF"; wait $!; rm -f "$out"
+  pid=$!; echo "$pid" > "$PIDF"
+  vigiar_microfone "$pid"                      # corta se o microfone abrir durante a fala
+  wait "$pid" 2>/dev/null; rm -f "$out"
 else
   spd-say -l pt -r "$RH_VELOCIDADE" -i "$RH_VOLUME" -- "$fala"
 fi

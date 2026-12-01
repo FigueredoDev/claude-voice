@@ -21,3 +21,24 @@ parar_fala() {
   [ "$MOTOR" = "rhvoice" ] && spd-say -C 2>/dev/null
   return 0
 }
+
+# ---- corte ao falar (barge-in) ----
+CORTAR_AO_GRAVAR=1            # 1 = corta a fala quando algum programa abre o microfone (ex.: /voice)
+
+# Quantidade de gravações ativas (microfone realmente em uso, não em pausa).
+gravacoes_abertas() { LC_ALL=C pactl list source-outputs 2>/dev/null | grep -c 'Corked: no'; }
+
+# O processo existe e não é zumbi?
+processo_vivo() { local s; s=$(ps -o stat= -p "$1" 2>/dev/null); [ -n "$s" ] && [ "${s:0:1}" != "Z" ]; }
+
+# Espera a fala (pid $1) terminar. Se, durante ela, surgir uma gravação nova no microfone,
+# corta a fala na hora. Gravações que já existiam quando a fala começou são ignoradas.
+vigiar_microfone() {
+  local pid=$1 base
+  [ "$CORTAR_AO_GRAVAR" = "1" ] && command -v pactl >/dev/null || return 0
+  base=$(gravacoes_abertas)
+  while processo_vivo "$pid"; do
+    if [ "$(gravacoes_abertas)" -gt "$base" ]; then kill "$pid" 2>/dev/null; return 0; fi
+    sleep 0.15
+  done
+}
