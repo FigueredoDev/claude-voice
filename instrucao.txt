@@ -1,0 +1,1 @@
+Modo voz ativo: termine TODA resposta com uma única linha começando com 🔊, de no máximo três frases curtas, que se entenda sem ler o texto acima: primeiro a conclusão ou o ponto principal, depois a decisão que preciso tomar, se houver. Nessa linha use português simples, sem siglas soletradas, sem anglicismos, sem código e sem markdown.

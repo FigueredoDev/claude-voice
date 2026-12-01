@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# voz on | off | status | testar
+source "$(dirname "$(readlink -f "$0")")/../config.sh"
+case "${1:-status}" in
+  on)     mkdir -p "$ESTADO"; touch "$FLAG"; echo "voz: ligada" ;;
+  off)    rm -f "$FLAG"; parar_fala; echo "voz: desligada" ;;
+  status) if [ -f "$FLAG" ]; then echo "voz: ligada"; else echo "voz: desligada"; fi ;;
+  testar) printf '%s' '{"last_assistant_message":"texto da resposta\n\n🔊 Teste de voz. Se você está ouvindo isto, o motor local está funcionando."}' \
+            | VOZ_FORCAR=1 "$RAIZ/hooks/falar.sh" ;;
+  *)      echo "uso: voz on | off | status | testar" >&2; exit 1 ;;
+esac
