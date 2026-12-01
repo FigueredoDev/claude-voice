@@ -10,7 +10,8 @@ Nada sai da máquina: não há chamada de API de voz, só o download único do m
   importam, a recomendação e a decisão pendente, em português simples. O tamanho é proporcional à resposta
   (uma ou duas frases nas simples; de 60 a 110 palavras nas análises). O texto longo fica só na tela.
 - O hook `Stop` (`hooks/falar.sh`) lê tudo **do último marcador 🔊 até o fim da resposta**, limpa markdown,
-  listas e URLs, corta no fim de uma frase se passar de `VOZ_MAX_CHARS` (padrão 950, cerca de 48 s) e entrega
+  listas, URLs, e-mails, UUIDs e hashes de commit (regras em `lib/limpar.py`, testes em
+  `ferramentas/testar-limpeza.sh`), corta no fim de uma frase se passar de `VOZ_MAX_CHARS` (padrão 950, cerca de 48 s) e entrega
   a fala a um processo separado (`lib/falar-texto.sh`), então o hook volta na hora e a fala longa não sofre o
   timeout do hook. Sem seção 🔊, fica em silêncio.
 - O hook `UserPromptSubmit` (`hooks/prompt.sh`) **descarta** a fala em andamento quando você envia um novo prompt e,
