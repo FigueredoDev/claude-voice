@@ -1,0 +1,22 @@
+# Configuração compartilhada por todos os scripts. Ajuste voz e velocidade aqui.
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/claude-voz"
+FLAG="$ESTADO/ativo"          # existe = voz ligada (padrão: desligada)
+PIDF="$ESTADO/falando.pid"
+
+MOTOR=piper                   # piper | rhvoice (rhvoice usa o speech-dispatcher do sistema)
+VOZ=pt_BR-faber-medium
+PIPER_VELOCIDADE=1.15         # length-scale: <1 mais rápido, >1 mais lento (padrão do modelo: 1.0)
+PIPER_ENTONACAO=0.85          # noise-scale: maior = mais variação de entonação (padrão 0.667)
+PIPER_VARIACAO=0.95           # noise-w-scale: variação no ritmo das sílabas (padrão 0.8)
+PIPER_PAUSA=0.2               # segundos de silêncio entre frases
+PIPER_VOLUME=0.6              # 0 a 1.0
+RH_VELOCIDADE=-20             # -100..100
+RH_VOLUME=-25                 # -100..100
+
+# Interrompe a fala em andamento, se houver.
+parar_fala() {
+  if [ -f "$PIDF" ]; then kill "$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; fi
+  [ "$MOTOR" = "rhvoice" ] && spd-say -C 2>/dev/null
+  return 0
+}
