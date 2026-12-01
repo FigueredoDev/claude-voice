@@ -12,7 +12,7 @@ case "${1:-status}" in
             echo "voice: nenhuma resposta guardada (a voz precisa estar ligada quando a resposta chega)" >&2; exit 1
           fi
           limpar_para_fala < "$TEMPO/ultima.txt" > "$TEMPO/ler.txt"
-          setsid -f "$RAIZ/lib/falar-texto.sh" "$TEMPO/ler.txt" </dev/null >/dev/null 2>&1
+          setsid -f "$RAIZ/lib/falar-texto.sh" "$TEMPO/ler.txt" "$PIPER_VELOCIDADE_LER" </dev/null >/dev/null 2>&1
           echo "voice: lendo a última resposta ($(wc -w < "$TEMPO/ler.txt") palavras)" ;;
   test)   printf '%s' '{"last_assistant_message":"texto da resposta\n\n🔊 Teste de voz. Se você está ouvindo isto, o motor local está funcionando."}' \
             | VOZ_FORCAR=1 "$RAIZ/hooks/falar.sh" ;;

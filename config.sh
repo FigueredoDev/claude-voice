@@ -9,6 +9,7 @@ TEMPO="${CLAUDE_VOICE_TEMPO:-${XDG_RUNTIME_DIR:-/tmp}/claude-voice-$(id -u)}"
 MOTOR=piper                   # piper | rhvoice (rhvoice usa o speech-dispatcher; sem pausa)
 VOZ=pt_BR-faber-medium
 PIPER_VELOCIDADE=1.05         # length-scale: <1 mais rápido, >1 mais lento (padrão do modelo: 1.0)
+PIPER_VELOCIDADE_LER=0.85     # velocidade do `voice ler` (resposta inteira): um pouco mais rápida que a do resumo
 PIPER_ENTONACAO=0.85          # noise-scale: maior = mais variação de entonação (padrão 0.667)
 PIPER_VARIACAO=0.95           # noise-w-scale: variação no ritmo das sílabas (padrão 0.8)
 PIPER_PAUSA=0.2               # segundos de silêncio entre frases

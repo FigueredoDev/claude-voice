@@ -4,7 +4,8 @@
 # Enquanto toca, um "guardião" observa o microfone (AO_GRAVAR): pausa/retoma ou corta.
 source "$(dirname "$(readlink -f "$0")")/../config.sh"
 umask 077
-arq=${1:?uso: falar-texto.sh arquivo-de-texto}
+arq=${1:?uso: falar-texto.sh arquivo-de-texto [velocidade]}
+vel=${2:-$PIPER_VELOCIDADE}                  # length-scale; o `voice ler` passa uma velocidade própria
 mkdir -p "$ESTADO"; preparar_tempo || exit 1
 [ -s "$arq" ] || exit 0
 
@@ -45,7 +46,7 @@ PY
 
 sintetizar() {  # $1 = texto, $2 = wav de saída
   "$RAIZ/piper-venv/bin/python" -I -m piper -m "$RAIZ/piper-models/$VOZ.onnx" \
-    --length-scale "$PIPER_VELOCIDADE" --noise-scale "$PIPER_ENTONACAO" \
+    --length-scale "$vel" --noise-scale "$PIPER_ENTONACAO" \
     --noise-w-scale "$PIPER_VARIACAO" --sentence-silence "$PIPER_PAUSA" -f "$2" < "$1" >/dev/null 2>&1
 }
 
