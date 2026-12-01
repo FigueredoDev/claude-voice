@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Hook Stop: fala a linha 🔊 da última resposta. Só age se a voz estiver ligada (`voice on`).
+# Hook Stop: fala a seção 🔊 da última resposta (do último marcador até o fim).
+# Só age se a voz estiver ligada (`voice on`).
 # Variáveis de apoio: VOZ_FORCAR=1 ignora a flag; VOZ_SECO=1 só imprime o que falaria;
 # VOZ_DEBUG=1 guarda a última entrada do hook em $ESTADO/ultimo-stop.json.
 source "$(dirname "$(readlink -f "$0")")/../config.sh"
@@ -10,11 +11,27 @@ mkdir -p "$ESTADO"
 
 msg=$(printf '%s' "$entrada" | jq -r '.last_assistant_message // empty')
 [ -z "$msg" ] && exit 0
-fala=$(printf '%s\n' "$msg" | sed -n 's/^🔊 *//p' | tail -1)
-[ -z "$fala" ] && exit 0                       # sem linha 🔊: fica em silêncio
-fala=$(printf '%s' "$fala" | sed 's/[`*#_]//g')
 
-if [ -n "${VOZ_SECO:-}" ]; then echo "[falaria] $fala"; exit 0; fi
+# Seção falada: da última linha que começa com 🔊 até o fim da resposta.
+fala=$(printf '%s\n' "$msg" | awk '/^🔊/ {buf=""; on=1; sub(/^🔊 */,"")} on {buf = buf $0 "\n"} END {printf "%s", buf}')
+[ -z "$fala" ] && exit 0                       # sem seção 🔊: fica em silêncio
+
+# Limpeza para fala: markdown, URLs, marcadores de lista; garante pontuação no fim de cada linha.
+fala=$(printf '%s' "$fala" \
+  | sed -e 's/```//g' -e 's/[`*#_|]//g' -e 's#https\?://[^[:space:]]*##g' \
+        -e 's/^[[:space:]]*\(-\|•\)[[:space:]]*//' -e '/^[[:space:]]*$/d' \
+        -e 's/\([^.!?:;,[:space:]]\)[[:space:]]*$/\1./' \
+  | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g; s/^ //; s/ $//')
+
+# Teto de tamanho: corta no fim da última frase completa dentro do limite.
+if [ "${#fala}" -gt "$VOZ_MAX_CHARS" ]; then
+  corte=${fala:0:$VOZ_MAX_CHARS}
+  aparado=$(printf '%s' "$corte" | sed -n 's/^\(.*[.!?]\)[^.!?]*$/\1/p')
+  fala=${aparado:-$corte}
+fi
+[ -z "$fala" ] && exit 0
+
+if [ -n "${VOZ_SECO:-}" ]; then echo "[falaria ${#fala} caracteres] $fala"; exit 0; fi
 parar_fala
 
 if [ "$MOTOR" = "piper" ]; then

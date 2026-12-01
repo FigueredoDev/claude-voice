@@ -11,6 +11,7 @@ PIPER_ENTONACAO=0.85          # noise-scale: maior = mais variação de entonaç
 PIPER_VARIACAO=0.95           # noise-w-scale: variação no ritmo das sílabas (padrão 0.8)
 PIPER_PAUSA=0.2               # segundos de silêncio entre frases
 PIPER_VOLUME=0.6              # 0 a 1.0
+VOZ_MAX_CHARS=950             # teto da fala (≈140 palavras, ≈48 s); corta no fim de uma frase
 RH_VELOCIDADE=-20             # -100..100
 RH_VOLUME=-25                 # -100..100
 
