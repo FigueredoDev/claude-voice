@@ -48,18 +48,5 @@ parar_fala() {
 # Quantidade de gravações ativas (microfone realmente em uso, não em pausa).
 gravacoes_abertas() { LC_ALL=C pactl list source-outputs 2>/dev/null | grep -c 'Corked: no'; }
 
-# Texto de resposta (markdown) -> uma linha limpa para ser falada.
-# Código vira "Trecho de código omitido.", tabelas viram "Tabela omitida."; URLs e marcações somem.
-limpar_para_fala() {
-  awk '
-    /^[[:space:]]*```/ { if (!cerca) { print "Trecho de código omitido."; cerca=1 } else { cerca=0 } ; next }
-    cerca { next }
-    /^[[:space:]]*\|/ { if (!tabela) { print "Tabela omitida."; tabela=1 } ; next }
-    { tabela=0 }
-    /^[[:space:]]*(---+|\*\*\*+)[[:space:]]*$/ { next }
-    { print }
-  ' | sed -e 's#https\?://[^[:space:]]*##g' -e 's/[`*#_]//g' \
-        -e 's/^[[:space:]]*\(-\|•\)[[:space:]]\+//' -e 's/^[[:space:]]*[0-9]\+\.[[:space:]]\+//' \
-        -e '/^[[:space:]]*$/d' -e 's/\([^.!?:;,[:space:]]\)[[:space:]]*$/\1./' \
-    | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g; s/^ //; s/ $//'
-}
+# Texto de resposta (markdown) -> uma linha limpa para ser falada (regras em lib/limpar.py).
+limpar_para_fala() { python3 -I "$RAIZ/lib/limpar.py"; }
