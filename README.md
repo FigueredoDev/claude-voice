@@ -1,4 +1,4 @@
-# claude-voz
+# claude-voice
 
 Resposta falada, 100% local, para o Claude Code. Você usa o `/voice` nativo (ditado) para falar,
 e um hook faz uma voz local (Piper, pt-BR) ler uma linha-resumo de cada resposta.
@@ -10,14 +10,14 @@ Nada sai da máquina: não há chamada de API de voz, só o download único do m
 - O hook `Stop` (`hooks/falar.sh`) extrai essa linha e fala. Sem linha 🔊, fica em silêncio.
 - O hook `UserPromptSubmit` (`hooks/prompt.sh`) corta a fala quando você envia um novo prompt e,
   **só com a voz ligada**, injeta a instrução da linha 🔊 (`instrucao.txt`). Desligada, não gasta token.
-- A chave liga/desliga é um arquivo-flag em `~/.local/state/claude-voz/ativo`. Vale para todas as sessões abertas.
+- A chave liga/desliga é um arquivo-flag em `~/.local/state/claude-voice/ativo`. Vale para todas as sessões abertas.
 
 ## Instalação
 
 Requisitos: `uv`, `jq` e `pw-play` (PipeWire). Linux.
 
 ```bash
-./setup.sh                                  # prepara venv, baixa a voz, instala o comando `voz`
+./setup.sh                                  # prepara venv, baixa a voz, instala o comando `voice`
 ./setup.sh --registrar-hooks                # idem + acrescenta os hooks ao ~/.claude/settings.json
 ```
 
@@ -28,19 +28,19 @@ claude --settings ./settings.teste.json
 ```
 
 Com `--registrar-hooks`, os hooks são **acrescentados** (os existentes ficam), com backup em
-`settings.json.bak-voz`. Hooks só são lidos no início da sessão: abra uma sessão nova.
+`settings.json.bak-voice`. Hooks só são lidos no início da sessão: abra uma sessão nova.
 
 ## Uso
 
 Dentro do Claude Code, use o prefixo `!` (roda no shell, sem gastar turno do modelo):
 
 ```
-! voz on        liga
-! voz off       desliga e corta a fala
-! voz status
+! voice on       liga
+! voice off      desliga e corta a fala
+! voice status
 ```
 
-Fora do Claude: `voz testar` toca uma frase de exemplo.
+Fora do Claude: `voice test` toca uma frase de exemplo.
 
 ## Ajustes
 
@@ -51,7 +51,7 @@ Tudo em `config.sh`: voz, velocidade (`PIPER_VELOCIDADE`), entonação, pausa, v
 ## Privacidade
 
 O texto falado é processado localmente. O hook lê apenas a linha 🔊 da resposta.
-`VOZ_DEBUG=1` grava a última entrada do hook em `~/.local/state/claude-voz/ultimo-stop.json`
+`VOZ_DEBUG=1` grava a última entrada do hook em `~/.local/state/claude-voice/ultimo-stop.json`
 (contém a resposta inteira; use só para depurar).
 
 ## Limitações conhecidas
