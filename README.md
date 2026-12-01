@@ -20,6 +20,9 @@ Nada sai da máquina: não há chamada de API de voz, só o download único do m
   microfone (por exemplo o push-to-talk do `/voice`), a fala é **pausada** e retoma quando o microfone fecha.
   Gravações que já estavam abertas quando a fala começou são ignoradas. Comportamento em `AO_GRAVAR` no
   `config.sh`: `pausar` (padrão), `cortar` ou `nada`.
+- **Pausa manual:** `voice pause` para a fala onde está e `voice resume` continua do mesmo ponto; `voice toggle`
+  alterna (bom para um atalho de teclado). A pausa manual não é desfeita quando o microfone abre e fecha.
+  Uma fala nova, ou um novo prompt, descarta a pausa e a fala antiga.
 - **Ler a resposta inteira:** o hook guarda a última resposta numa pasta temporária privada, e `voice ler` a lê
   em voz alta, em trechos (o próximo é sintetizado enquanto o atual toca). Código vira "trecho de código
   omitido" e tabelas viram "tabela omitida".
@@ -51,10 +54,14 @@ Dentro do Claude Code, use o prefixo `!` (roda no shell, sem gastar turno do mod
 ! voice on       liga
 ! voice off      desliga e corta a fala
 ! voice ler       lê em voz alta a última resposta inteira
-! voice status
+! voice pause     pausa a fala em andamento
+! voice resume    continua de onde parou
+! voice toggle    alterna pausa e retomada
+! voice status     mostra on/off e se está falando ou pausado
 ```
 
-Fora do Claude: `voice test` toca uma frase de exemplo.
+Fora do Claude: `voice test` toca uma frase de exemplo. Para pausar sem digitar, associe `voice toggle` a um
+atalho global do seu ambiente gráfico (no KDE, em Atalhos Personalizados, apontando para `~/.local/bin/voice`).
 
 ## Ajustes
 
