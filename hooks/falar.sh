@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hook Stop: fala a linha 🔊 da última resposta. Só age se a voz estiver ligada (`voz on`).
+# Hook Stop: fala a linha 🔊 da última resposta. Só age se a voz estiver ligada (`voice on`).
 # Variáveis de apoio: VOZ_FORCAR=1 ignora a flag; VOZ_SECO=1 só imprime o que falaria;
 # VOZ_DEBUG=1 guarda a última entrada do hook em $ESTADO/ultimo-stop.json.
 source "$(dirname "$(readlink -f "$0")")/../config.sh"

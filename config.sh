@@ -1,6 +1,6 @@
 # Configuração compartilhada por todos os scripts. Ajuste voz e velocidade aqui.
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/claude-voz"
+ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/claude-voice"
 FLAG="$ESTADO/ativo"          # existe = voz ligada (padrão: desligada)
 PIDF="$ESTADO/falando.pid"
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Instala o ambiente de voz local (Piper) e o comando `voz`. Pode ser rodado de novo sem problema.
+# Instala o ambiente de voz local (Piper) e o comando `voice`. Pode ser rodado de novo sem problema.
 #
 # Uso:  ./setup.sh [--registrar-hooks [arquivo-de-settings]]
 #
 # Sem argumentos, NÃO altera nenhuma configuração do Claude Code: só prepara o ambiente
 # e gera settings.teste.json para uso com `claude --settings settings.teste.json`.
 # Com --registrar-hooks, acrescenta os hooks ao arquivo (padrão: ~/.claude/settings.json),
-# sem remover os existentes e guardando backup em <arquivo>.bak-voz.
+# sem remover os existentes e guardando backup em <arquivo>.bak-voice.
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/config.sh"
 BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
@@ -48,8 +48,8 @@ else
 fi
 
 mkdir -p "$BIN_DIR" "$ESTADO"
-ln -sf "$RAIZ/bin/voz" "$BIN_DIR/voz"
-echo "==> comando instalado: $BIN_DIR/voz"
+ln -sf "$RAIZ/bin/voice" "$BIN_DIR/voice"
+echo "==> comando instalado: $BIN_DIR/voice"
 
 HOOKS_TESTE=$(jq -n --arg s "$RAIZ/hooks/falar.sh" --arg p "$RAIZ/hooks/prompt.sh" '{hooks:{
   Stop:[{hooks:[{type:"command",command:$s,async:true,timeout:30}]}],
@@ -60,7 +60,7 @@ echo "==> gerado settings.teste.json (uso: claude --settings $RAIZ/settings.test
 if [ -n "$REGISTRAR" ]; then
   [ -f "$ALVO" ] || echo '{}' > "$ALVO"
   jq empty "$ALVO"                                   # aborta se o JSON atual já estiver inválido
-  [ -f "$ALVO.bak-voz" ] || cp -p "$ALVO" "$ALVO.bak-voz"
+  [ -f "$ALVO.bak-voice" ] || cp -p "$ALVO" "$ALVO.bak-voice"
   jq --arg s "$RAIZ/hooks/falar.sh" --arg p "$RAIZ/hooks/prompt.sh" '
     def tem($ev; $cmd): ((.hooks[$ev] // []) | any(.[]; any(.hooks[]?; .command == $cmd)));
     (if tem("Stop"; $s) then . else .hooks.Stop += [{hooks:[{type:"command",command:$s,async:true,timeout:30}]}] end)
@@ -69,9 +69,9 @@ if [ -n "$REGISTRAR" ]; then
   jq empty "$ALVO.tmp"
   chmod --reference="$ALVO" "$ALVO.tmp"
   mv "$ALVO.tmp" "$ALVO"
-  echo "==> hooks registrados em $ALVO (backup: $ALVO.bak-voz). Abra uma sessão nova do Claude Code."
+  echo "==> hooks registrados em $ALVO (backup: $ALVO.bak-voice). Abra uma sessão nova do Claude Code."
 fi
 
 echo
-echo "Pronto. A voz começa DESLIGADA. Dentro do Claude Code:  ! voz on   |   ! voz off"
-echo "Teste rápido de áudio fora do Claude:  voz testar"
+echo "Pronto. A voz começa DESLIGADA. Dentro do Claude Code:  ! voice on   |   ! voice off"
+echo "Teste rápido de áudio fora do Claude:  voice test"
