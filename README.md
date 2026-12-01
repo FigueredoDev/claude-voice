@@ -57,7 +57,8 @@ Fora do Claude: `voice test` toca uma frase de exemplo.
 
 ## Ajustes
 
-Tudo em `config.sh`: voz, velocidade (`PIPER_VELOCIDADE`), entonação, pausa, volume.
+Tudo em `config.sh`: voz, velocidade (`PIPER_VELOCIDADE` para o resumo falado e `PIPER_VELOCIDADE_LER` para o
+`voice ler`, que é mais rápida por ler a resposta inteira), entonação, pausa, volume.
 `ferramentas/variar.sh` toca a mesma frase com variações para você escolher de ouvido.
 `MOTOR=rhvoice` troca para a voz do speech-dispatcher do sistema.
 
