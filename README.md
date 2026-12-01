@@ -1,0 +1,60 @@
+# claude-voz
+
+Resposta falada, 100% local, para o Claude Code. Você usa o `/voice` nativo (ditado) para falar,
+e um hook faz uma voz local (Piper, pt-BR) ler uma linha-resumo de cada resposta.
+Nada sai da máquina: não há chamada de API de voz, só o download único do modelo da voz.
+
+## Como funciona
+
+- O Claude termina cada resposta com **uma linha que começa com 🔊**: conclusão + decisão pendente, em português simples.
+- O hook `Stop` (`hooks/falar.sh`) extrai essa linha e fala. Sem linha 🔊, fica em silêncio.
+- O hook `UserPromptSubmit` (`hooks/prompt.sh`) corta a fala quando você envia um novo prompt e,
+  **só com a voz ligada**, injeta a instrução da linha 🔊 (`instrucao.txt`). Desligada, não gasta token.
+- A chave liga/desliga é um arquivo-flag em `~/.local/state/claude-voz/ativo`. Vale para todas as sessões abertas.
+
+## Instalação
+
+Requisitos: `uv`, `jq` e `pw-play` (PipeWire). Linux.
+
+```bash
+./setup.sh                                  # prepara venv, baixa a voz, instala o comando `voz`
+./setup.sh --registrar-hooks                # idem + acrescenta os hooks ao ~/.claude/settings.json
+```
+
+Sem `--registrar-hooks`, nenhuma configuração do Claude Code é alterada. Para testar isolado:
+
+```bash
+claude --settings ./settings.teste.json
+```
+
+Com `--registrar-hooks`, os hooks são **acrescentados** (os existentes ficam), com backup em
+`settings.json.bak-voz`. Hooks só são lidos no início da sessão: abra uma sessão nova.
+
+## Uso
+
+Dentro do Claude Code, use o prefixo `!` (roda no shell, sem gastar turno do modelo):
+
+```
+! voz on        liga
+! voz off       desliga e corta a fala
+! voz status
+```
+
+Fora do Claude: `voz testar` toca uma frase de exemplo.
+
+## Ajustes
+
+Tudo em `config.sh`: voz, velocidade (`PIPER_VELOCIDADE`), entonação, pausa, volume.
+`ferramentas/variar.sh` toca a mesma frase com variações para você escolher de ouvido.
+`MOTOR=rhvoice` troca para a voz do speech-dispatcher do sistema.
+
+## Privacidade
+
+O texto falado é processado localmente. O hook lê apenas a linha 🔊 da resposta.
+`VOZ_DEBUG=1` grava a última entrada do hook em `~/.local/state/claude-voz/ultimo-stop.json`
+(contém a resposta inteira; use só para depurar).
+
+## Limitações conhecidas
+
+- A voz do Piper é neural, mas ainda soa sintética, e siglas/anglicismos saem com fonética de português.
+- Se o microfone do `/voice` estiver aberto enquanto a voz fala, ele pode captar a própria fala. Fone de ouvido resolve.
