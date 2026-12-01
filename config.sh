@@ -2,43 +2,63 @@
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/claude-voice"
 FLAG="$ESTADO/ativo"          # existe = voz ligada (padrão: desligada)
-PIDF="$ESTADO/falando.pid"
+PIDF="$ESTADO/falando.pid"    # pid do leitor em andamento (líder do seu grupo de processos)
+# Arquivos temporários (última resposta, trechos de áudio): pasta privada (700) e volátil.
+TEMPO="${CLAUDE_VOICE_TEMPO:-${XDG_RUNTIME_DIR:-/tmp}/claude-voice-$(id -u)}"
 
-MOTOR=piper                   # piper | rhvoice (rhvoice usa o speech-dispatcher do sistema)
+MOTOR=piper                   # piper | rhvoice (rhvoice usa o speech-dispatcher; sem pausa)
 VOZ=pt_BR-faber-medium
 PIPER_VELOCIDADE=1.05         # length-scale: <1 mais rápido, >1 mais lento (padrão do modelo: 1.0)
 PIPER_ENTONACAO=0.85          # noise-scale: maior = mais variação de entonação (padrão 0.667)
 PIPER_VARIACAO=0.95           # noise-w-scale: variação no ritmo das sílabas (padrão 0.8)
 PIPER_PAUSA=0.2               # segundos de silêncio entre frases
-PIPER_VOLUME=0.6              # 0 a 1.0
-VOZ_MAX_CHARS=950             # teto da fala (≈140 palavras, ≈48 s); corta no fim de uma frase
+: "${PIPER_VOLUME:=0.6}"      # 0 a 1.0
+VOZ_MAX_CHARS=950             # teto da fala resumida (≈140 palavras); corta no fim de uma frase
+: "${BLOCO_CHARS:=400}"       # tamanho de cada trecho sintetizado (o próximo é gerado enquanto o atual toca)
 RH_VELOCIDADE=-20             # -100..100
 RH_VOLUME=-25                 # -100..100
 
-# Interrompe a fala em andamento, se houver.
+# O que fazer quando um programa abre o microfone durante a fala (ex.: push-to-talk do /voice):
+#   pausar = pausa e retoma quando o microfone fecha | cortar = interrompe de vez | nada = ignora
+: "${AO_GRAVAR:=pausar}"
+
+preparar_tempo() {
+  mkdir -p -m 700 "$TEMPO" 2>/dev/null
+  if [ ! -O "$TEMPO" ] || [ -L "$TEMPO" ]; then echo "pasta temporária insegura: $TEMPO" >&2; return 1; fi
+  chmod 700 "$TEMPO"
+}
+
+# Interrompe a leitura em andamento (leitor + player + guardião) e descarta o que faltava.
 parar_fala() {
-  if [ -f "$PIDF" ]; then kill "$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; fi
+  local g
+  if [ -f "$PIDF" ]; then
+    g=$(cat "$PIDF" 2>/dev/null)
+    # só mexe se o pid ainda for mesmo um leitor nosso (evita atingir um pid reaproveitado)
+    if [ -n "$g" ] && tr '\0' ' ' < "/proc/$g/cmdline" 2>/dev/null | grep -q 'falar-texto'; then
+      kill -CONT -- "-$g" 2>/dev/null   # um processo pausado só reage ao TERM depois de retomado
+      kill -TERM -- "-$g" 2>/dev/null
+    fi
+    rm -f "$PIDF"
+  fi
   [ "$MOTOR" = "rhvoice" ] && spd-say -C 2>/dev/null
   return 0
 }
 
-# ---- corte ao falar (barge-in) ----
-CORTAR_AO_GRAVAR=1            # 1 = corta a fala quando algum programa abre o microfone (ex.: /voice)
-
 # Quantidade de gravações ativas (microfone realmente em uso, não em pausa).
 gravacoes_abertas() { LC_ALL=C pactl list source-outputs 2>/dev/null | grep -c 'Corked: no'; }
 
-# O processo existe e não é zumbi?
-processo_vivo() { local s; s=$(ps -o stat= -p "$1" 2>/dev/null); [ -n "$s" ] && [ "${s:0:1}" != "Z" ]; }
-
-# Espera a fala (pid $1) terminar. Se, durante ela, surgir uma gravação nova no microfone,
-# corta a fala na hora. Gravações que já existiam quando a fala começou são ignoradas.
-vigiar_microfone() {
-  local pid=$1 base
-  [ "$CORTAR_AO_GRAVAR" = "1" ] && command -v pactl >/dev/null || return 0
-  base=$(gravacoes_abertas)
-  while processo_vivo "$pid"; do
-    if [ "$(gravacoes_abertas)" -gt "$base" ]; then kill "$pid" 2>/dev/null; return 0; fi
-    sleep 0.15
-  done
+# Texto de resposta (markdown) -> uma linha limpa para ser falada.
+# Código vira "Trecho de código omitido.", tabelas viram "Tabela omitida."; URLs e marcações somem.
+limpar_para_fala() {
+  awk '
+    /^[[:space:]]*```/ { if (!cerca) { print "Trecho de código omitido."; cerca=1 } else { cerca=0 } ; next }
+    cerca { next }
+    /^[[:space:]]*\|/ { if (!tabela) { print "Tabela omitida."; tabela=1 } ; next }
+    { tabela=0 }
+    /^[[:space:]]*(---+|\*\*\*+)[[:space:]]*$/ { next }
+    { print }
+  ' | sed -e 's#https\?://[^[:space:]]*##g' -e 's/[`*#_]//g' \
+        -e 's/^[[:space:]]*\(-\|•\)[[:space:]]\+//' -e 's/^[[:space:]]*[0-9]\+\.[[:space:]]\+//' \
+        -e '/^[[:space:]]*$/d' -e 's/\([^.!?:;,[:space:]]\)[[:space:]]*$/\1./' \
+    | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g; s/^ //; s/ $//'
 }

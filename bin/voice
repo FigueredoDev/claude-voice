@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
-# voice on | off | status | test
+# voice on | off | status | ler | test
 source "$(dirname "$(readlink -f "$0")")/../config.sh"
 case "${1:-status}" in
   on)     mkdir -p "$ESTADO"; touch "$FLAG"; echo "voice: on" ;;
-  off)    rm -f "$FLAG"; parar_fala; echo "voice: off" ;;
+  off)    rm -f "$FLAG"; parar_fala
+          rm -f "$TEMPO/ultima.txt" "$TEMPO/ultima.txt.tmp" "$TEMPO/fala.txt" "$TEMPO/ler.txt"   # nada fica guardado
+          echo "voice: off" ;;
   status) if [ -f "$FLAG" ]; then echo "voice: on"; else echo "voice: off"; fi ;;
+  ler)    umask 077; preparar_tempo || exit 1
+          if [ ! -s "$TEMPO/ultima.txt" ]; then
+            echo "voice: nenhuma resposta guardada (a voz precisa estar ligada quando a resposta chega)" >&2; exit 1
+          fi
+          limpar_para_fala < "$TEMPO/ultima.txt" > "$TEMPO/ler.txt"
+          setsid -f "$RAIZ/lib/falar-texto.sh" "$TEMPO/ler.txt" </dev/null >/dev/null 2>&1
+          echo "voice: lendo a última resposta ($(wc -w < "$TEMPO/ler.txt") palavras)" ;;
   test)   printf '%s' '{"last_assistant_message":"texto da resposta\n\n🔊 Teste de voz. Se você está ouvindo isto, o motor local está funcionando."}' \
             | VOZ_FORCAR=1 "$RAIZ/hooks/falar.sh" ;;
-  *)      echo "uso: voice on | off | status | test" >&2; exit 1 ;;
+  *)      echo "uso: voice on | off | status | ler | test" >&2; exit 1 ;;
 esac
