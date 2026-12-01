@@ -1,15 +1,19 @@
 # claude-voice
 
 Resposta falada, 100% local, para o Claude Code. Você usa o `/voice` nativo (ditado) para falar,
-e um hook faz uma voz local (Piper, pt-BR) ler uma linha-resumo de cada resposta.
+e um hook faz uma voz local (Piper, pt-BR) ler uma versão falada e resumida de cada resposta.
 Nada sai da máquina: não há chamada de API de voz, só o download único do modelo da voz.
 
 ## Como funciona
 
-- O Claude termina cada resposta com **uma linha que começa com 🔊**: conclusão + decisão pendente, em português simples.
-- O hook `Stop` (`hooks/falar.sh`) extrai essa linha e fala. Sem linha 🔊, fica em silêncio.
+- O Claude termina cada resposta com uma **seção falada que começa com 🔊**: o que achou, os números que
+  importam, a recomendação e a decisão pendente, em português simples. O tamanho é proporcional à resposta
+  (uma ou duas frases nas simples; de 60 a 110 palavras nas análises). O texto longo fica só na tela.
+- O hook `Stop` (`hooks/falar.sh`) lê tudo **do último marcador 🔊 até o fim da resposta**, limpa markdown,
+  listas e URLs, corta no fim de uma frase se passar de `VOZ_MAX_CHARS` (padrão 950, cerca de 48 s) e fala.
+  Sem seção 🔊, fica em silêncio.
 - O hook `UserPromptSubmit` (`hooks/prompt.sh`) corta a fala quando você envia um novo prompt e,
-  **só com a voz ligada**, injeta a instrução da linha 🔊 (`instrucao.txt`). Desligada, não gasta token.
+  **só com a voz ligada**, injeta a instrução da seção 🔊 (`instrucao.txt`). Desligada, não gasta token.
 - A chave liga/desliga é um arquivo-flag em `~/.local/state/claude-voice/ativo`. Vale para todas as sessões abertas.
 
 ## Instalação
